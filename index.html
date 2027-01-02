@@ -36,7 +36,9 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(15,20,25,.4);display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
 .panel{width:100%;max-width:600px;max-height:80vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px 28px}
-.panel h2{margin:0 0 4px;font-size:18px}
+.panel h2{margin:0;font-size:18px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ph .btn{padding:8px 18px;min-height:36px}
 .panel p{margin:0 0 14px;color:var(--sub);font-size:13px}
 .dgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .dgrid button{padding:10px 4px;border-radius:12px;border:1px solid var(--line);font-weight:700;min-height:52px;font-size:15px;line-height:1.2}
@@ -44,6 +46,10 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .dgrid .on{border-color:var(--ac);color:var(--ac)}
 .dgrid .cur{background:var(--ac);border-color:var(--ac);color:#fff}
 .dgrid .cur small{color:#fff}
+.bk{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.bk h3{margin:0 0 4px;font-size:16px}
+.bk .row{display:flex;gap:8px;margin-top:10px}
+.bk .row button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);font-weight:700;min-height:44px}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--ac);color:#fff;font-size:11px;line-height:18px;vertical-align:2px}
 </style>
 <header class="top">
@@ -61,10 +67,16 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 </header>
 
 <style>
-.tw{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.tw{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
 .hd{display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline;font-size:15px}
 .hd b{font-weight:800}
+.more{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#aab8c2}
+.more svg{width:15px;height:15px;fill:currentColor}
+.tw .hd{padding-right:32px}
+.menu{position:absolute;top:42px;right:12px;z-index:4;min-width:168px;padding:6px 0;background:var(--bg);border-radius:14px;box-shadow:0 4px 18px rgba(15,20,25,.18)}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;font-size:15px;font-weight:700;text-align:left}
+.menu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
 .hd span{color:var(--sub)}
 .rt{font-size:13px;color:var(--sub);font-weight:700;margin:0 0 4px 56px;padding:10px 16px 0}
 .ex{font-size:17px;margin:2px 0 8px}
@@ -87,6 +99,7 @@ button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .end p{margin:0 0 16px}
 .btn{display:inline-block;padding:12px 24px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:800;min-height:44px}
 .btn.ac{background:var(--ac);color:#fff}
+.mix{margin-top:8px;padding:6px 12px;border-radius:99px;border:1px solid var(--ac);color:var(--ac);font-size:13px;font-weight:700;min-height:32px}
 .note{padding:10px 16px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--line);background:var(--soft)}
 </style>
 <main id="view"></main>
@@ -213,7 +226,7 @@ let S={w:{},passes:{},t:0};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.w)S=r}catch(e){}
 const st=w=>S.w[w]||{b:0,d:today(),bm:false,seen:""};
 const put=(w,o)=>{S.w[w]={...st(w),...o};save()};
-function fix(){if(!Array.isArray(S.started)||!S.started.length)S.started=[1];if(!S.cur)S.cur=S.started[S.started.length-1];ALL=F.filter(f=>S.started.includes(f.day)).flatMap(f=>f.w.map(a=>a[0]))}
+function fix(){if(!Array.isArray(S.started)||!S.started.length)S.started=[1];if(!Array.isArray(S.sel)||!S.sel.length)S.sel=[S.cur||S.started[S.started.length-1]];S.sel=[...new Set(S.sel)];S.sel.forEach(d=>{if(!S.started.includes(d))S.started.push(d)});ALL=F.filter(f=>S.started.includes(f.day)).flatMap(f=>f.w.map(a=>a[0]))}
 fix();
 let db=null,uid=null,ready=false,timer=0;
 function save(){
@@ -224,10 +237,16 @@ function save(){
   timer=setTimeout(()=>{try{db.doc("data/users/"+uid+"/state").set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},800);
 }
 
-let tab="home",open=new Set(),Q=null;
+let tab="home",open=new Set(),Q=null,menuW=null;
 const view=document.getElementById("view");
-const due=()=>ALL.filter(w=>st(w).d<=today());
-const passes=()=>S.passes[today()]||0;
+const dayWords=d=>F.filter(f=>f.day===d).flatMap(f=>f.w.map(a=>a[0]));
+const order=()=>[...S.sel].reverse();
+const selFams=()=>order().flatMap(d=>F.filter(f=>f.day===d));
+const scope=()=>selFams().flatMap(f=>f.w.map(a=>a[0]));
+const due=()=>scope().filter(w=>st(w).d<=today());
+const selName=()=>{const s=order();return s.length===1?"Day "+s[0]:s.length<=3?"Day "+s.join("·"):"Day "+s[0]+" 외 "+(s.length-1)};
+const pk=()=>today()+"_"+[...S.sel].sort((a,b)=>a-b).join(".");
+const passes=()=>S.passes[pk()]||0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IRR={go:"went|gone",take:"took",come:"came",hold:"held",draw:"drew",see:"saw",tell:"told",lead:"led",give:"gave",break:"broke",bring:"brought",lay:"laid",lose:"lost",creep:"crept",shrink:"shrank|shrunk",flee:"fled",sweep:"swept",forbid:"forbade",be:"is|am|are|was|were|been|being",have:"has|had",keep:"kept",make:"made",run:"ran",stand:"stood",get:"got",pay:"paid",wear:"wore|worn",wind:"wound",catch:"caught",think:"thought",seek:"sought",fall:"fell",find:"found",speak:"spoke",write:"wrote",ride:"rode",rise:"rose",drive:"drove",bear:"bore|born",tear:"tore|torn",leave:"left",feel:"felt",mean:"meant",deal:"dealt",stick:"stuck",strike:"struck",hang:"hung",sink:"sank|sunk",spin:"spun",win:"won",grow:"grew",throw:"threw",fly:"flew|flown",know:"knew",blow:"blew"};
 const esc1=x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -239,7 +258,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 
 const I={
 spk:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
-eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+eye:'<svg viewBox="0 0 24 24"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 20l1.1-3.6C4.8 15.1 4 13.4 4 11.5z"/></svg>',
 bm:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
 rt:'<svg viewBox="0 0 24 24"><path d="M7 7h10v6M17 17H7v-6M4 10l3-3 3 3M20 14l-3 3-3-3"/></svg>'
 };
@@ -251,7 +270,9 @@ function tweet(w){
   const x=W[w],f=F[x.f],s=st(w),on=open.has(w);
   const n=s.seen&&s.b>0?ago(s.seen):0;
   return `${n>0?`<div class="rt">${I.rt.replace("<svg",'<svg width="14" height="14" style="vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2"')} ${n}일 전 단어 다시 보기</div>`:""}
-  <article class="tw">${av(w,f)}<div>
+  <article class="tw">${av(w,f)}
+  <button class="more" data-act="menu" data-w="${w}" aria-label="더보기" aria-expanded="${menuW===w}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  ${menuW===w?`<div class="menu" role="menu"><button role="menuitem" data-act="sayex" data-w="${w}">${I.spk}예문 전체 듣기</button><button role="menuitem" data-act="sayslow" data-w="${w}">${I.spk}예문 천천히 듣기</button></div>`:""}<div>
     <div class="hd"><b>${esc(w)}</b><span>@${esc(w)} · ${f.root}</span></div>
     <p class="ex">${esc(x.ex).replace(re(w),"<b>$1</b>")}</p>
     <button class="spo${on?" on":""}" data-act="open" data-w="${w}">${on?`<span class="m">${esc(x.m)}</span>${esc(x.ko)}`:"뜻 · 번역 보기 (먼저 떠올려 보세요)"}</button>
@@ -275,9 +296,10 @@ function famTweet(f){
 
 function home(){
   const d=due();
-  if(!d.length)return `<div class="end"><p>오늘 복습할 단어를 다 끝냈어요.<br>내일 다시 볼 단어가 탐라에 올라와요.</p></div>`;
-  let h=`<div class="note">오늘 탐라 ${d.length}개 · 뜻을 열기 전에 먼저 떠올려 보세요</div>`;
-  const fs=[...F.filter(f=>f.day===S.cur),...F.filter(f=>f.day!==S.cur)];
+  if(!d.length)return `<div class="end"><p>${selName()} 오늘 볼 단어를 다 끝냈어요.<br>내일 다시 볼 단어가 탐라에 올라와요.</p><button class="btn" data-act="days">Day 더 고르기</button></div>`;
+
+  let h=`<div class="note">${selName()} 탐라 ${d.length}개 · 뜻을 열기 전에 먼저 떠올려 보세요</div>`;
+  const fs=selFams();
   fs.forEach(f=>{const ws=f.w.map(a=>a[0]).filter(w=>d.includes(w));if(!ws.length)return;h+=famTweet(f)+ws.map(tweet).join("")});
   const p=passes();
   h+=`<div class="end"><p>${p>=3?"오늘 3바퀴 완료! 알림에 멘션 퀴즈가 와 있어요.":`탐라 끝까지 왔어요. 오늘 ${p}/3바퀴`}</p>
@@ -286,7 +308,7 @@ function home(){
 }
 
 function roots(){
-  return `<div class="leg"><span>새 단어</span><span class="a">학습중</span><span class="b">외움</span></div>`+F.filter(f=>f.day===S.cur).map(f=>`<section class="fam">
+  return `<div class="leg"><span>새 단어</span><span class="a">학습중</span><span class="b">외움</span></div>`+selFams().map(f=>`<section class="fam">
     <h2>${esc(f.root)}<i>${esc(f.mean)}</i></h2><p>${esc(f.intro)}</p>
     <div class="chips">${f.w.map(([w,m])=>{const s=st(w);return `<button class="chip ${s.b>=3?"s2":s.b>0?"s1":""}" data-act="chip" data-w="${w}">${w}${open.has("c-"+w)?`<small>${esc(m)}</small>`:""}</button>`}).join("")}</div>
   </section>`).join("");
@@ -322,7 +344,7 @@ function qCard(q,i){
 }
 
 function noti(){
-  if(passes()<3&&!Q)return `<div class="lock"><h2>멘션이 아직 안 왔어요</h2><p>탐라를 3바퀴 돌면 퀴즈 멘션이 도착해요. 지금 ${passes()}/3바퀴예요.</p><button class="btn" data-act="force">그냥 지금 풀기</button></div>`;
+  if(passes()<3&&!Q)return `<div class="lock"><h2>멘션이 아직 안 왔어요</h2><p>탐라를 3바퀴 돌면 퀴즈 멘션이 도착해요.<br>지금 ${passes()}/3바퀴예요.</p><button class="btn" data-act="force">그냥 지금 풀기</button></div>`;
   if(!Q){Q=makeQ()}
   if(!Q.length)return `<div class="end"><p>오늘 풀 퀴즈가 없어요.</p></div>`;
   const done=Q.filter(q=>q.pick),ok=done.filter(q=>q.pick===q.w).length;
@@ -333,35 +355,54 @@ function noti(){
 function render(){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
   const p=passes();
-  document.getElementById("dayBtn").textContent="Day "+S.cur+" ▾";
+  document.getElementById("dayBtn").textContent=selName()+" ▾";
   document.getElementById("lap").innerHTML=`오늘 <b>${p}</b>/3바퀴`;
   const left=Q?Q.filter(q=>!q.pick).length:due().length;
   document.getElementById("nb").innerHTML=p>=3&&left?`<span class="badge">${left}</span>`:"";
   view.innerHTML=tab==="home"?home():tab==="root"?roots():tab==="bm"?bms():noti();
 }
 
+async function exportBk(){
+  const name="단어탐라-백업-"+today()+".json",data=JSON.stringify(S);
+  let ok=false;
+  try{const c=window.claude;const dl=c&&c.use?await c.use("downloads"):null;if(dl){await dl.save({filename:name,data});ok=true}}catch(e){}
+  if(!ok&&!(window.claude&&window.claude.use)){const u=URL.createObjectURL(new Blob([data],{type:"application/json"}));const l=document.createElement("a");l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);ok=true}
+  if(ok){S.bk=today();save();sheet()}
+}
+
 function sheet(){
   const wd=d=>F.filter(f=>f.day===d).flatMap(f=>f.w.map(a=>a[0]));
-  document.getElementById("panel").innerHTML=`<h2>Day 선택</h2><p>고른 Day가 탐라에 추가돼요. 시작한 Day는 파란 테두리, 숫자는 외운 단어 수예요.</p><div class="dgrid">${DAYS.map(d=>{const on=S.started.includes(d),k=wd(d).filter(w=>st(w).b>=3).length;return `<button class="${d===S.cur?"cur":on?"on":""}" data-act="pick" data-d="${d}">Day ${d}${on?`<small>${k}/${wd(d).length}</small>`:""}</button>`}).join("")}</div>`;
+  document.getElementById("panel").innerHTML=`<div class="ph"><h2>Day 고르기</h2><button class="btn ac" data-act="done">완료</button></div><p>탭해서 탐라에 넣거나 빼요. 파란색이 지금 탐라에 들어간 Day이고, 나중에 넣은 Day가 탐라 맨 위에 와요. 숫자는 외운 단어 수이고, 빼도 진도는 남아요.</p><div class="dgrid">${DAYS.map(d=>{const on=S.started.includes(d),sel=S.sel.includes(d),k=wd(d).filter(w=>st(w).b>=3).length;return `<button class="${sel?"cur":on?"on":""}" data-act="pick" data-d="${d}" aria-pressed="${sel}">Day ${d}${on?`<small>${k}/${wd(d).length}</small>`:""}</button>`}).join("")}</div>
+  <div class="bk"><h3>진도 백업</h3><p>사이트 데이터나 앱 저장공간을 지우면 진도도 지워져요. 가끔 백업 파일을 받아 두고, 다른 기기로 옮길 때도 이걸 쓰세요.${S.bk?"<br>마지막 백업: "+S.bk:""}</p>
+  <div class="row"><button data-act="export">백업 파일 받기</button><button data-act="import">백업 불러오기</button></div>
+  <input type="file" id="bkFile" accept=".json,application/json" hidden></div>`;
   document.getElementById("sheet").hidden=false;
 }
 
-function say(w){
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang="en-US";u.rate=.9;speechSynthesis.speak(u)}catch(e){}
+function say(w,r){
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang="en-US";u.rate=r||.9;speechSynthesis.speak(u)}catch(e){}
 }
 
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-tab],[data-act]");if(!t)return;
+  const t=e.target.closest("[data-tab],[data-act]");
+  if(menuW&&!(t&&["menu","sayex","sayslow"].includes(t.dataset.act))){menuW=null;render();if(!t)return}
+  if(!t)return;
   if(t.dataset.tab){tab=t.dataset.tab;render();scrollTo(0,0);return}
   const a=t.dataset.act,w=t.dataset.w;
-  if(a==="close"){if(e.target===t)t.hidden=true;return}
+  if(a==="close"){if(e.target===t){t.hidden=true;tab="home";render()}return}
   if(a==="days"){sheet();return}
-  if(a==="pick"){const d=+t.dataset.d;if(!S.started.includes(d))S.started.push(d);S.cur=d;fix();Q=null;open.clear();save();document.getElementById("sheet").hidden=true;tab="home";render();scrollTo(0,0);return}
+  if(a==="export"){exportBk();return}
+  if(a==="import"){const f=document.getElementById("bkFile");f.onchange=()=>{const x=f.files[0];if(!x)return;x.text().then(t=>{try{const r=JSON.parse(t);if(!r||!r.w)throw 0;if(!confirm("지금 진도를 백업 파일 내용으로 바꿀까요?"))return;S=r;fix();Q=null;open.clear();save();sheet();render();alert("진도를 불러왔어요.")}catch(e){alert("단어 탐라 백업 파일이 아니에요.")}})};f.click();return}
+  if(a==="pick"){const d=+t.dataset.d;if(S.sel.includes(d)){if(S.sel.length>1)S.sel=S.sel.filter(x=>x!==d)}else S.sel.push(d);fix();Q=null;open.clear();save();sheet();render();return}
+  if(a==="done"){document.getElementById("sheet").hidden=true;tab="home";render();scrollTo(0,0);return}
   if(a==="open"){open.has(w)?open.delete(w):open.add(w);render()}
   else if(a==="chip"){const k="c-"+w;open.has(k)?open.delete(k):open.add(k);render()}
   else if(a==="say")say(w);
+  else if(a==="menu"){menuW=menuW===w?null:w;render()}
+  else if(a==="sayex"||a==="sayslow"){say(W[w].ex,a==="sayslow"?.65:.9);menuW=null;render()}
   else if(a==="bm"){put(w,{bm:!st(w).bm});render()}
-  else if(a==="lap"){S.passes={[today()]:passes()+1};open.clear();save();render();if(passes()<3)scrollTo({top:0,behavior:"smooth"})}
+
+  else if(a==="lap"){const t0=today();S.passes={...Object.fromEntries(Object.entries(S.passes).filter(([k])=>k.startsWith(t0+"_"))),[pk()]:passes()+1};open.clear();save();render();if(passes()<3)scrollTo({top:0,behavior:"smooth"})}
   else if(a==="go"){tab=t.dataset.t;render();scrollTo(0,0)}
   else if(a==="force"){Q=makeQ();render()}
   else if(a==="ans"){
@@ -374,6 +415,7 @@ document.addEventListener("click",e=>{
 });
 
 render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 // 기기 간 진도 동기화
 (async()=>{
